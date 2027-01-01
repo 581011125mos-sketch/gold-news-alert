@@ -1,0 +1,39 @@
+name: Gold Red-Folder News Alert
+
+on:
+  schedule:
+    # 07:30 น. เวลาไทย (00:30 UTC) จันทร์-ศุกร์
+    - cron: "30 0 * * 1-5"
+    # เช็กก่อนข่าวออกทุก 15 นาที (ช่วง 14:00-02:00 น. เวลาไทย / 07:00-19:00 UTC)
+    - cron: "*/15 7-19 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "เลือกโหมดทดสอบ (morning, pre_news, หรือ test)"
+        required: true
+        default: "test"
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Gold News Alert
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python gold_news_alert.py "${{ github.event.inputs.mode }}"
+          elif [ "${{ github.event.schedule }}" = "30 0 * * 1-5" ]; then
+            python gold_news_alert.py morning
+          else
+            python gold_news_alert.py pre_news
+          fi
